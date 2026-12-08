@@ -39,6 +39,8 @@
   input, select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; width: 100%; background: #fff; }
   label.f { display: block; margin-top: 12px; font-size: 13px; color: var(--sub); }
   .err { color: var(--bad); font-size: 13px; min-height: 18px; margin-top: 8px; }
+  label.keep { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--sub); }
+  label.keep input { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--pri); }
   .badge { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; }
   .b-관찰중 { background: var(--warn-soft); color: var(--acc); }
   .b-작성중 { background: var(--pri-soft); color: var(--pri); }
@@ -203,7 +205,26 @@ function esc(s) { return String(s === null || s === undefined ? '' : s).replace(
   return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function pct(v) { return v === null || v === undefined ? '-' : Number(v).toFixed(1) + '%'; }
 function n1(v) { return v === null || v === undefined ? '-' : Number(v).toFixed(1); }
-function errMsg(e) { return String((e && e.message) || e).replace(/^(Exception|Error):\s*/, ''); }
+function rawErr(e) { return String((e && e.message) || e).replace(/^(Exception|Error):\s*/, ''); }
+function errMsg(e) { var m = rawErr(e); return m.indexOf('PIN_NEW:') === 0 ? 'PIN이 초기화됐어요. 나가기를 누른 뒤 다시 들어와 주세요.' : m; }
+
+/* 로그인 정보: 탭을 닫으면 지워지는 sessionStorage + (학생이 원하면) 이 기기에 남는 localStorage */
+var CRED = 'manito_cred';
+function store(kind) { try { return window[kind]; } catch (e) { return null; } }
+function saveCred() {
+  var v = JSON.stringify(S.cred), ss = store('sessionStorage'), ls = store('localStorage');
+  try { if (ss) ss.setItem(CRED, v); } catch (e) {}
+  try { if (ls) { if (S.remember && String(S.cred.num) !== '0') ls.setItem(CRED, v); else ls.removeItem(CRED); } } catch (e) {}
+}
+function clearCred() {
+  ['sessionStorage', 'localStorage'].forEach(function (k) { var st = store(k); try { if (st) st.removeItem(CRED); } catch (e) {} });
+}
+function loadCred() {
+  var ss = store('sessionStorage'), ls = store('localStorage'), c = null;
+  try { c = (ss && ss.getItem(CRED)) || null; } catch (e) {}
+  try { var lc = (ls && ls.getItem(CRED)) || null; S.remember = !!lc; if (!c) c = lc; } catch (e) {}
+  try { return c ? JSON.parse(c) : null; } catch (e) { return null; }
+}
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
   return new Promise(function (resolve, reject) {
@@ -239,13 +260,16 @@ function renderLogin(err, teacher) {
     (teacher ? '담임 선생님 화면' : '친구를 알고 나를 알면, 백 번 봐도 새롭다') + '</div></div>' +
     (teacher ? '' : '<label class="f">번호<input id="lgNum" type="number" inputmode="numeric" placeholder="출석 번호"></label>') +
     '<label class="f">' + (teacher ? '교사 PIN' : 'PIN') + '<input id="lgPin" type="password" inputmode="numeric" maxlength="20" placeholder="' +
-    (teacher ? '설정 탭의 교사 PIN' : '선생님께 받은 4자리') + '"></label>' +
+    (teacher ? '설정 탭의 교사 PIN' : '내 PIN 4자리') + '"></label>' +
+    (teacher ? '' : '<div class="muted" style="margin-top:6px">처음 들어왔다면 PIN을 비워 두고 들어가기를 누르세요.</div>' +
+      '<label class="keep"><input type="checkbox" id="lgKeep" checked> 이 기기에서 로그인 유지 (내 휴대폰일 때만)</label>') +
     '<button class="btn primary block" id="lgBtn" style="margin-top:16px">들어가기</button>' +
     '<div class="err" id="lgErr">' + esc(err || '') + '</div>' +
     '<div class="center"><button class="link" id="lgSwitch">' + (teacher ? '학생으로 들어가기' : '선생님이신가요?') + '</button></div></div>';
   var go = function () {
     var num = teacher ? '0' : $('#lgNum').value.trim(), pin = $('#lgPin').value.trim();
-    if (!num || !pin) { $('#lgErr').textContent = teacher ? 'PIN을 입력하세요.' : '번호와 PIN을 입력하세요.'; return; }
+    if (teacher ? !pin : !num) { $('#lgErr').textContent = teacher ? 'PIN을 입력하세요.' : '번호를 입력하세요.'; return; }
+    S.remember = !teacher && $('#lgKeep').checked;
     S.cred = { num: num, pin: pin }; start();
   };
   $('#lgBtn').onclick = go;
@@ -253,8 +277,36 @@ function renderLogin(err, teacher) {
   $('#lgSwitch').onclick = function () { renderLogin('', !teacher); };
 }
 
+/* 첫 접속: PIN 칸이 빈 학생이 스스로 PIN 만들기 */
+function renderPinNew(num, hint, err) {
+  $('#tabs').hidden = true; setBar(''); $('#who').innerHTML = '';
+  $('#app').innerHTML =
+    '<div class="card" style="margin-top:30px">' +
+    '<div class="center">' + giftSvg(56) + '<h1>처음 오셨네요!</h1>' +
+    '<div style="margin-top:6px"><b>' + esc(num) + '번 ' + esc(hint) + '</b> 학생 맞나요?</div>' +
+    '<div class="muted" style="margin-top:4px">앞으로 들어올 때 쓸 PIN을 직접 정하세요.</div></div>' +
+    '<label class="f">새 PIN (숫자 4자리)<input id="pn1" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>' +
+    '<label class="f">한 번 더<input id="pn2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>' +
+    '<div class="muted" style="margin-top:6px">PIN은 나만 알기. 1111, 1234처럼 쉬운 숫자는 안 돼요. 잊어버리면 선생님께 말씀드리세요.</div>' +
+    '<button class="btn primary block" id="pnBtn" style="margin-top:16px">PIN 만들고 들어가기</button>' +
+    '<div class="err" id="pnErr">' + esc(err || '') + '</div>' +
+    '<div class="center"><button class="link" id="pnBack">내 번호가 아니에요</button></div></div>';
+  var ok = function () {
+    var a = $('#pn1').value.trim(), b = $('#pn2').value.trim();
+    if (!/^\d{4}$/.test(a)) { $('#pnErr').textContent = 'PIN은 숫자 4자리로 만드세요.'; return; }
+    if (a !== b) { $('#pnErr').textContent = '두 PIN이 달라요. 다시 입력하세요.'; $('#pn2').value = ''; return; }
+    $('#pnBtn').disabled = true;
+    call('apiCreatePin', num, a).then(function () {
+      S.cred = { num: String(num), pin: a }; toast('PIN을 만들었어요'); boot();
+    }).catch(function (e) { $('#pnBtn').disabled = false; $('#pnErr').textContent = errMsg(e); });
+  };
+  $('#pnBtn').onclick = ok;
+  $('#pn2').onkeydown = function (e) { if (e.key === 'Enter') ok(); };
+  $('#pnBack').onclick = function () { S.cred = null; renderLogin(); };
+}
+
 function logout() {
-  sessionStorage.removeItem('manito_cred');
+  clearCred(); S.remember = false;
   S.cred = null; S.target = null; S.boot = null; S.t = null; S.tStu = null; S.resCache = {}; S.card = null; S.tab = 'home';
   renderLogin();
 }
@@ -264,7 +316,7 @@ function start() { if (String(S.cred.num) === '0') tBoot(); else boot(); }
 function boot() {
   $('#app').innerHTML = '<div class="loading">불러오는 중...</div>';
   call('apiBoot', S.cred.num, S.cred.pin).then(function (b) {
-    sessionStorage.setItem('manito_cred', JSON.stringify(S.cred));
+    saveCred();
     S.boot = b; S.kw = {};
     b.keywords.forEach(function (k) { S.kw[k.id] = k; });
     S.picks = {}; S.pos = {}; S.notes = {}; S.dirty = {}; S.guessSel = b.guess.slice();
@@ -276,7 +328,12 @@ function boot() {
     $('#tabs').hidden = false;
     all('nav#tabs button[data-t=card]').forEach(function (x) { x.hidden = !b.cardOpen; });
     go(S.tab === 'card' && !b.cardOpen ? 'home' : S.tab);
-  }).catch(function (e) { sessionStorage.removeItem('manito_cred'); renderLogin(errMsg(e)); });
+  }).catch(function (e) {
+    var m = rawErr(e);
+    if (/PIN|번호/.test(m)) clearCred(); // 일시적인 오류면 기억한 로그인은 남겨 둠
+    if (m.indexOf('PIN_NEW:') === 0) renderPinNew(S.cred.num, m.slice(8));
+    else renderLogin(errMsg(e));
+  });
 }
 
 function go(tab) {
@@ -672,7 +729,7 @@ function renderCard() {
 function tBoot() {
   $('#app').innerHTML = '<div class="loading">불러오는 중...</div>';
   call('apiTeacherBoot', S.cred.pin).then(function (d) {
-    sessionStorage.setItem('manito_cred', JSON.stringify(S.cred));
+    saveCred();
     S.t = d; S.kw = {};
     d.keywords.forEach(function (k) { S.kw[k.id] = k; });
     $('#cls').textContent = d.className + ' · 담임';
@@ -681,7 +738,7 @@ function tBoot() {
     $('#tRefresh').onclick = function () { if (S.tStu) tStudent(S.tStu.num); else tBoot(); };
     $('#tabs').hidden = true; setBar('');
     tList();
-  }).catch(function (e) { sessionStorage.removeItem('manito_cred'); renderLogin(errMsg(e), true); });
+  }).catch(function (e) { clearCred(); renderLogin(errMsg(e), true); });
 }
 
 function tList() {
@@ -699,6 +756,9 @@ function tList() {
       '<div><b>' + st.reduce(function (a, s) { return a + s.notesSent; }, 0) + '</b>칭찬 쪽지</div>' +
       '<div><b>' + st.reduce(function (a, s) { return a + s.flags; }, 0) + '</b>확인 필요</div></div>';
   }
+  var noPin = st.filter(function (s) { return s.noPin; });
+  if (noPin.length) h += '<div class="muted" style="margin-top:10px">아직 PIN을 만들지 않은 학생 ' + noPin.length + '명: ' +
+    noPin.map(function (s) { return s.num + '번'; }).join(', ') + '</div>';
   h += '<div class="muted" style="margin-top:10px">학생을 누르면 누적 기록과 담임 관찰 체크 화면이 열려요. 회차 시작·마감은 시트의 [마니또 관리] 메뉴에서 해요.</div></div>';
   h += '<div class="card" style="padding:8px 12px">' + st.map(function (s) {
     return '<div class="stu" data-n="' + s.num + '"><div class="n">' + s.num + '</div><div class="nm">' + esc(s.name) + '</div><div class="st">' +
@@ -818,8 +878,8 @@ function tDetail() {
 /* ---------- 시작 ---------- */
 all('nav#tabs button').forEach(function (b) { b.onclick = function () { go(b.dataset.t); }; });
 (function init() {
-  var c = sessionStorage.getItem('manito_cred');
-  if (c) { S.cred = JSON.parse(c); start(); } else renderLogin();
+  var c = loadCred();
+  if (c) { S.cred = c; start(); } else renderLogin();
 })();
 </script>
 </body>

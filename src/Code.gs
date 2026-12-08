@@ -1,5 +1,5 @@
 /****************************************************************
- * 마니또 지피지기 v0.2
+ * 마니또 지피지기 v0.2.1
  * 구글 시트에 바인딩하는 Apps Script + 학생·담임용 웹앱
  *
  * 파일: Code.gs(이 파일), Index.html(웹앱 화면)
@@ -7,7 +7,8 @@
  * 처음 한 번
  *  1) 'DB' 스프레드시트 > 확장 프로그램 > Apps Script
  *  2) Code.gs 내용 전체 교체, 파일 추가(+) > HTML > 이름 'Index' 로 Index.html 붙여넣기
- *  3) 시트 새로고침 > [마니또 관리] > ① 초기 설정 > ② PIN 발급 > 설정 탭에 교사 PIN 입력
+ *  3) 시트 새로고침 > [마니또 관리] > ① 초기 설정 > 설정 탭에 교사 PIN 입력
+ *     (학생 PIN은 첫 접속 때 학생이 직접 만듦. 나눠 주고 싶으면 ② PIN 일괄 발급)
  *  4) 배포 > 새 배포 > 웹 앱 (실행: 나 / 액세스: 학교 정책에 맞게) > URL을 학생에게 공유
  *  v0.1에서 올리는 경우: 코드를 바꾼 뒤 ① 초기 설정을 한 번 더 실행하면 새 탭과 열이 추가됨
  *
@@ -15,7 +16,7 @@
  *  ③ 새 회차 시작(배정 규칙 선택) > 1주 관찰(쪽지·맞히기) > ④ 작성 열기 > ⑤ 마감·결과 공개
  ****************************************************************/
 
-const VERSION = '0.2';
+const VERSION = '0.2.1';
 const TZ = 'Asia/Seoul';
 
 const SH = {
@@ -48,6 +49,7 @@ const STATUS = { OBSERVE: '관찰중', WRITE: '작성중', OPEN: '결과공개',
 const DEFAULT_CONFIG = [
   ['학급명', '2학년 O반', '웹앱 상단에 표시'],
   ['교사 PIN', '', '웹앱에서 번호 0과 이 PIN으로 담임 화면에 들어감 (6자리 이상 권장, 비워 두면 담임 화면 꺼짐)'],
+  ['학생 PIN 직접 만들기', true, 'TRUE면 PIN 칸이 빈 학생이 첫 접속 때 스스로 4자리 PIN을 만듦. 모두 만든 뒤 FALSE로 바꾸면 더 안전. PIN을 잊은 학생은 학생명단에서 PIN 칸을 지우면 다시 만들 수 있음'],
   ['마니또 수', 2, '한 학생이 관찰할 친구 수 (모든 학생은 같은 수만큼 관찰받음)'],
   ['최소 선택', 3, '묘사할 때 최소로 골라야 하는 키워드 수'],
   ['최대 선택', 10, '묘사할 때 최대로 고를 수 있는 키워드 수'],
@@ -624,7 +626,7 @@ function onOpen() {
   const ui = ui_();
   ui.createMenu('마니또 관리')
     .addItem('① 초기 설정 (시트 만들기·업데이트)', 'setupSheets')
-    .addItem('② PIN 일괄 발급', 'issuePins')
+    .addItem('② PIN 일괄 발급 (나눠 줄 때만)', 'issuePins')
     .addSeparator()
     .addItem('③ 새 회차 시작 (배정 규칙 선택)', 'startNewRound')
     .addItem('④ 관찰 기록 작성 열기', 'openWriting')
@@ -675,7 +677,8 @@ function setupSheets() {
   if (openRoundNos_().length) { recomputeAll_(); added.push('결과 탭 새 형식으로 다시 계산'); }
   ui_().alert('초기 설정 완료 (v' + VERSION + ')',
     (added.length ? '추가된 항목: ' + added.join(' / ') + '\n\n' : '') +
-    '학생명단에 번호, 이름, 성별, 생일(월)을 입력한 뒤 ② PIN 일괄 발급을 실행하세요.\n' +
+    '학생명단에 번호, 이름, 성별, 생일(월)을 입력하세요. 학생은 첫 접속 때 PIN을 직접 만듭니다.\n' +
+    '(PIN을 직접 나눠 주고 싶으면 ② PIN 일괄 발급)\n' +
     '설정 탭의 교사 PIN을 정하면 웹앱에서 번호 0으로 담임 화면에 들어갈 수 있습니다.',
     ui_().ButtonSet.OK);
 }
@@ -1194,12 +1197,51 @@ function checkFails_(key) {
   return { fail: function () { cache.put(key, String(fails + 1), 600); } };
 }
 
+function selfPinOn_() { return isTrue_(config_()['학생 PIN 직접 만들기'], true); }
+
+/** 김민수 -> 김○수 (첫 접속 때 본인 번호가 맞는지 확인용) */
+function maskName_(name) {
+  name = String(name || '');
+  if (name.length <= 1) return name;
+  if (name.length === 2) return name.charAt(0) + '○';
+  return name.charAt(0) + new Array(name.length - 1).join('○') + name.charAt(name.length - 1);
+}
+
 function auth_(num, pin) {
   num = Number(num);
+  pin = String(pin === null || pin === undefined ? '' : pin).trim();
   const guard = checkFails_('fail_' + num);
   const me = students_().filter(function (s) { return s.num === num; })[0];
-  if (!me || !me.pin || me.pin !== String(pin).trim()) { guard.fail(); throw new Error('번호 또는 PIN이 맞지 않습니다.'); }
+  if (me && !me.pin) {
+    // 웹앱 화면이 이 표시를 보고 PIN 만들기 화면으로 넘어감
+    if (selfPinOn_()) throw new Error('PIN_NEW:' + maskName_(me.name));
+    throw new Error('아직 PIN이 없어요. 선생님께 PIN을 받으세요.');
+  }
+  if (me && !pin) throw new Error('PIN을 입력하세요.');
+  if (!me || me.pin !== pin) { guard.fail(); throw new Error('번호 또는 PIN이 맞지 않습니다.'); }
   return me;
+}
+
+function weakPin_(pin) {
+  return /^(\d)\1{3}$/.test(pin) || '01234567890'.indexOf(pin) >= 0 || '09876543210'.indexOf(pin) >= 0;
+}
+
+/** 첫 접속: PIN 칸이 빈 학생이 스스로 PIN을 만듦 */
+function apiCreatePin(num, pin) {
+  num = Number(num);
+  pin = String(pin || '').trim();
+  if (!selfPinOn_()) throw new Error('선생님께 PIN을 받아 들어오세요.');
+  if (!/^\d{4}$/.test(pin)) throw new Error('PIN은 숫자 4자리로 만드세요.');
+  if (weakPin_(pin)) throw new Error('1111, 1234처럼 쉬운 PIN은 쓸 수 없어요.');
+  withLock_(function () {
+    const me = students_().filter(function (s) { return s.num === num; })[0];
+    if (!me) throw new Error('번호를 다시 확인하세요.');
+    if (me.pin) throw new Error('이미 PIN이 있어요. 기억나지 않으면 선생님께 말씀드리세요.');
+    const sh = sheet_(SH.STUDENTS);
+    sh.getRange(me._row, headOf_(sh).indexOf('PIN') + 1).setNumberFormat('@').setValue(pin);
+    SpreadsheetApp.flush();
+  });
+  return true;
 }
 
 function authTeacher_(pin) {
@@ -1534,7 +1576,7 @@ function apiTeacherBoot(pin) {
     const mine = assigns.filter(function (a) { return a.o === s.num; });
     const rr = resp.filter(function (r) { return round && r.round === round.no && r.writer === s.num; });
     return {
-      num: s.num, name: s.name,
+      num: s.num, name: s.name, noPin: !s.pin,
       revealed: mine.length > 0 && mine.every(function (a) { return a.seen; }),
       selfDone: rr.some(function (r) { return r.target === s.num; }),
       peerDone: rr.filter(function (r) { return r.target !== s.num; }).length, peerTotal: mine.length,
