@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #F5F6FA; --card: #FFFFFF; --ink: #1F2330; --sub: #6B7080; --line: #E3E6EE;
+    --pri: #3B5BDB; --pri-soft: #E8EDFF; --acc: #F08C00; --ok: #2B8A3E; --ok-soft: #E6F4EA;
+    --warn-soft: #FFF4E0; --bad: #C92A2A; --bad-soft: #FFE9E9; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 15px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
+  .brand { font-weight: 800; letter-spacing: -0.3px; }
+  .brand small { color: var(--sub); font-weight: 500; margin-left: 6px; }
+  #who { font-size: 13px; color: var(--sub); }
+  #who button { margin-left: 8px; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 14px 150px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(20,30,60,.06); }
+  h1 { font-size: 22px; margin: 4px 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  h3 { font-size: 14px; margin: 18px 0 8px; color: var(--sub); font-weight: 700; }
+  .muted { color: var(--sub); font-size: 13px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .btn { border: 0; border-radius: 10px; padding: 12px 16px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .btn.primary { background: var(--pri); color: #fff; }
+  .btn.ghost { background: var(--pri-soft); color: var(--pri); }
+  .btn.warn { background: var(--bad-soft); color: var(--bad); }
+  .btn.small { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.block { width: 100%; }
+  .link { background: none; border: 0; color: var(--sub); text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; padding: 4px; }
+  input, select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; width: 100%; background: #fff; }
+  label.f { display: block; margin-top: 12px; font-size: 13px; color: var(--sub); }
+  .err { color: var(--bad); font-size: 13px; min-height: 18px; margin-top: 8px; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .b-관찰중 { background: var(--warn-soft); color: var(--acc); }
+  .b-작성중 { background: var(--pri-soft); color: var(--pri); }
+  .b-결과공개 { background: var(--ok-soft); color: var(--ok); }
+  .b-중단 { background: var(--bg); color: var(--sub); }
+  .steps { display: flex; gap: 6px; margin-top: 12px; }
+  .steps div { flex: 1; text-align: center; font-size: 12px; padding: 8px 4px; border-radius: 10px; background: var(--bg); color: var(--sub); }
+  .steps div.on { background: var(--pri); color: #fff; font-weight: 700; }
+  .rule { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--pri-soft); font-size: 14px; }
+  .mission { background: var(--warn-soft); }
+  .gift { display: block; width: 100%; border: 2px dashed var(--pri); background: var(--pri-soft); border-radius: var(--radius);
+    padding: 26px 10px; text-align: center; font-size: 17px; font-weight: 800; color: var(--pri); cursor: pointer; font-family: inherit; }
+  .gift svg { display: block; margin: 0 auto 8px; }
+  .manitos { display: flex; gap: 10px; }
+  .mcard { flex: 1; perspective: 600px; }
+  .mcard .in { background: linear-gradient(135deg, #3B5BDB, #7048E8); color: #fff; border-radius: var(--radius);
+    padding: 22px 8px; text-align: center; animation: flip .7s ease both; }
+  .mcard:nth-child(2) .in { animation-delay: .25s; }
+  .mcard:nth-child(3) .in { animation-delay: .5s; }
+  .mcard .nm { font-size: 22px; font-weight: 800; }
+  @keyframes flip { from { transform: rotateY(90deg); opacity: 0; } to { transform: rotateY(0); opacity: 1; } }
+  .prog { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .prog span { font-size: 13px; padding: 5px 10px; border-radius: 99px; background: var(--bg); }
+  .prog span.done { background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+  /* 칩 */
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 7px 12px; font-size: 14px; cursor: pointer; user-select: none; font-family: inherit; color: var(--ink); }
+  .chip.on { background: var(--pri); border-color: var(--pri); color: #fff; font-weight: 700; }
+  .chip.exact { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 700; }
+  .chip.cat { border: 2px solid var(--acc); color: var(--ink); }
+  .chip.hit { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 700; }
+  .chip.static { cursor: default; }
+  .chip sup { font-size: 10px; margin-left: 2px; opacity: .75; }
+  .chip.sm { padding: 4px 9px; font-size: 12px; }
+  /* 작성 */
+  .seg { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+  .seg button { flex: 1; min-width: 92px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 6px;
+    font: inherit; font-weight: 700; cursor: pointer; color: var(--ink); }
+  .seg button.on { border-color: var(--pri); background: var(--pri); color: #fff; }
+  .seg .ck { color: var(--ok); }
+  .seg button.on .ck { color: #fff; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 58px; z-index: 6; background: #fff; border-top: 1px solid var(--line); padding: 10px 14px; }
+  .bar .wrap { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+  .bar .cnt { font-weight: 800; font-size: 18px; min-width: 56px; }
+  .bar .desc { flex: 1; font-size: 13px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 맞히기·쪽지 */
+  .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 10px; }
+  .pick button { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 4px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); }
+  .pick button.on { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 700; }
+  .pick button small { display: block; font-size: 11px; color: var(--sub); }
+  .pick button.on small { color: #FFE8C2; }
+  .note-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .note-list { margin: 8px 0 0; padding: 0; list-style: none; }
+  .note-list li { font-size: 13px; padding: 6px 10px; background: var(--warn-soft); border-radius: 10px; margin-top: 6px; }
+  .quote { background: var(--warn-soft); border-radius: 12px; padding: 10px 12px; margin-top: 8px; font-size: 14px; }
+  .quote .from { font-size: 12px; color: var(--sub); margin-top: 4px; }
+  /* 결과 */
+  .scores { display: flex; gap: 10px; }
+  .score { flex: 1; text-align: center; background: var(--bg); border-radius: 12px; padding: 12px 6px; }
+  .score .v { font-size: 24px; font-weight: 800; }
+  .score .l { font-size: 12px; color: var(--sub); }
+  .ring { width: 150px; height: 150px; margin: 6px auto 8px; position: relative; }
+  .ring .c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .c b { font-size: 34px; letter-spacing: -1px; }
+  .formula { text-align: center; font-size: 13px; background: var(--bg); border-radius: 10px; padding: 8px; margin-bottom: 12px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--sub); margin: 6px 0 10px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; margin-right: 4px; }
+  .who { font-size: 13px; font-weight: 700; margin: 12px 0 6px; }
+  .hist { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; }
+  .hist .track { flex: 1; height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  .hist .fill { height: 100%; background: var(--pri); border-radius: 99px; }
+  .hist .fill.alt { background: var(--acc); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { background: var(--bg); border-radius: 12px; padding: 10px; text-align: center; }
+  .tile b { display: block; font-size: 20px; }
+  .tile span { font-size: 12px; color: var(--sub); }
+  .ok { color: var(--ok); font-weight: 700; } .no { color: var(--bad); font-weight: 700; }
+  /* 랭킹 */
+  .rk { display: flex; align-items: center; gap: 10px; padding: 11px 4px; border-bottom: 1px solid var(--line); }
+  .rk .no { width: 36px; text-align: center; font-weight: 800; color: var(--sub); }
+  .rk .no.m1 { color: #E8A400; } .rk .no.m2 { color: #8C96A8; } .rk .no.m3 { color: #C0773A; }
+  .rk .nm { flex: 1; font-weight: 700; }
+  .rk .sub { font-size: 12px; color: var(--sub); font-weight: 400; }
+  .rk .pt { font-weight: 800; color: var(--pri); text-align: right; }
+  .rk.me { background: var(--pri-soft); border-radius: 10px; }
+  .toggle { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+  .toggle button { flex: 1; border: 0; background: transparent; padding: 8px 4px; border-radius: 8px; font: inherit; font-weight: 700; color: var(--sub); cursor: pointer; font-size: 14px; }
+  .toggle button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  /* 성격 카드 */
+  .pcard-head { background: linear-gradient(135deg, #3B5BDB, #7048E8); color: #fff; border-radius: var(--radius) var(--radius) 0 0; margin: -18px -18px 14px; padding: 20px 18px; }
+  .pcard-head h1 { margin: 0; font-size: 24px; }
+  .pcard-head div { font-size: 13px; opacity: .85; }
+  .cloud { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+  .cloud span { font-weight: 800; color: var(--pri); }
+  .cloud span sup { font-size: 10px; color: var(--sub); font-weight: 400; margin-left: 1px; }
+  .area { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 5px 0; }
+  .area .lb { width: 88px; flex: none; }
+  .area .track { flex: 1; height: 12px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  .area .fill { height: 100%; background: linear-gradient(90deg, #5C7CFA, #3B5BDB); border-radius: 99px; }
+  .area b { width: 26px; text-align: right; }
+  /* 담임 */
+  .stu { display: flex; align-items: center; gap: 8px; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .stu .n { width: 30px; text-align: center; color: var(--sub); font-weight: 700; }
+  .stu .nm { width: 64px; font-weight: 700; }
+  .stu .st { flex: 1; display: flex; gap: 4px; flex-wrap: wrap; }
+  .pill { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--bg); color: var(--sub); white-space: nowrap; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.pri { background: var(--pri-soft); color: var(--pri); }
+  .sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .sum div { background: var(--bg); border-radius: 10px; padding: 8px; text-align: center; font-size: 12px; color: var(--sub); }
+  .sum b { display: block; font-size: 17px; color: var(--ink); }
+  .three h3 { margin-top: 12px; }
+  .sims { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .item { border-top: 1px solid var(--line); padding: 9px 0; font-size: 14px; }
+  .item:first-of-type { border-top: 0; }
+  .item .meta { font-size: 12px; color: var(--sub); }
+  .item.off { opacity: .5; }
+  nav#tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: #fff; border-top: 1px solid var(--line); display: flex; }
+  nav#tabs button { flex: 1; border: 0; background: none; padding: 9px 0 11px; font: inherit; font-size: 11px; color: var(--sub); cursor: pointer; }
+  nav#tabs button b { display: block; font-size: 15px; }
+  nav#tabs button.on { color: var(--pri); font-weight: 800; }
+  #toast { position: fixed; left: 50%; bottom: 140px; transform: translateX(-50%); background: rgba(25,28,40,.92); color: #fff;
+    padding: 10px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 9; white-space: nowrap; }
+  #toast.show { opacity: 1; }
+  .loading { text-align: center; color: var(--sub); padding: 60px 0; }
+  .center { text-align: center; }
+  @media print {
+    header.top, nav#tabs, #barSlot, .noprint, #toast { display: none !important; }
+    body { background: #fff; }
+    main { padding: 0; max-width: none; }
+    .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+    .pcard-head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .area .fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">마니또 지피지기<small id="cls"></small></div>
+  <div id="who"></div>
+</header>
+<main id="app"><div class="loading">불러오는 중...</div></main>
+<div id="barSlot"></div>
+<nav id="tabs" hidden>
+  <button data-t="home"><b>홈</b>마니또</button>
+  <button data-t="write"><b>기록</b>관찰 기록</button>
+  <button data-t="result"><b>결과</b>일치도</button>
+  <button data-t="rank"><b>랭킹</b>지피지기</button>
+  <button data-t="card"><b>카드</b>나의 성격</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+var S = { cred: null, boot: null, tab: 'home', target: null, picks: {}, pos: {}, notes: {}, dirty: {}, last: {}, kw: {}, openAt: {},
+          resRound: null, resCache: {}, rankMode: 'round', rankRound: null, guessSel: null, card: null,
+          t: null, tStu: null, tObs: [] };
+
+function $(s) { return document.querySelector(s); }
+function all(s) { return [].slice.call(document.querySelectorAll(s)); }
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
+  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function pct(v) { return v === null || v === undefined ? '-' : Number(v).toFixed(1) + '%'; }
+function n1(v) { return v === null || v === undefined ? '-' : Number(v).toFixed(1); }
+function errMsg(e) { return String((e && e.message) || e).replace(/^(Exception|Error):\s*/, ''); }
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (resolve, reject) {
+    var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+    r[fn].apply(r, args);
+  });
+}
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900); }
+function setBar(html) { $('#barSlot').innerHTML = html || ''; }
+function inPlay(r) { return r && (r.status === '관찰중' || r.status === '작성중'); }
+
+/* 시드 고정 난수: 같은 학생·회차·대상이면 언제 열어도 같은 순서 */
+function rng(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function shuffled(arr, r) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
+  return a;
+}
+
+/* ---------- 로그인 ---------- */
+function renderLogin(err, teacher) {
+  $('#tabs').hidden = true; setBar(''); $('#who').innerHTML = '';
+  $('#app').innerHTML =
+    '<div class="card" style="margin-top:30px">' +
+    '<div class="center">' + giftSvg(56) + '<h1>마니또 지피지기</h1><div class="muted">' +
+    (teacher ? '담임 선생님 화면' : '친구를 알고 나를 알면, 백 번 봐도 새롭다') + '</div></div>' +
+    (teacher ? '' : '<label class="f">번호<input id="lgNum" type="number" inputmode="numeric" placeholder="출석 번호"></label>') +
+    '<label class="f">' + (teacher ? '교사 PIN' : 'PIN') + '<input id="lgPin" type="password" inputmode="numeric" maxlength="20" placeholder="' +
+    (teacher ? '설정 탭의 교사 PIN' : '선생님께 받은 4자리') + '"></label>' +
+    '<button class="btn primary block" id="lgBtn" style="margin-top:16px">들어가기</button>' +
+    '<div class="err" id="lgErr">' + esc(err || '') + '</div>' +
+    '<div class="center"><button class="link" id="lgSwitch">' + (teacher ? '학생으로 들어가기' : '선생님이신가요?') + '</button></div></div>';
+  var go = function () {
+    var num = teacher ? '0' : $('#lgNum').value.trim(), pin = $('#lgPin').value.trim();
+    if (!num || !pin) { $('#lgErr').textContent = teacher ? 'PIN을 입력하세요.' : '번호와 PIN을 입력하세요.'; return; }
+    S.cred = { num: num, pin: pin }; start();
+  };
+  $('#lgBtn').onclick = go;
+  $('#lgPin').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  $('#lgSwitch').onclick = function () { renderLogin('', !teacher); };
+}
+
+function logout() {
+  sessionStorage.removeItem('manito_cred');
+  S.cred = null; S.target = null; S.boot = null; S.t = null; S.tStu = null; S.resCache = {}; S.card = null; S.tab = 'home';
+  renderLogin();
+}
+
+function start() { if (String(S.cred.num) === '0') tBoot(); else boot(); }
+
+function boot() {
+  $('#app').innerHTML = '<div class="loading">불러오는 중...</div>';
+  call('apiBoot', S.cred.num, S.cred.pin).then(function (b) {
+    sessionStorage.setItem('manito_cred', JSON.stringify(S.cred));
+    S.boot = b; S.kw = {};
+    b.keywords.forEach(function (k) { S.kw[k.id] = k; });
+    S.picks = {}; S.pos = {}; S.notes = {}; S.dirty = {}; S.guessSel = b.guess.slice();
+    Object.keys(b.saved).forEach(function (t) { S.picks[t] = b.saved[t].ids.slice(); S.notes[t] = b.saved[t].note; });
+    if (!S.target) S.target = String(b.me.num);
+    $('#cls').textContent = b.className;
+    $('#who').innerHTML = esc(b.me.num + '번 ' + b.me.name) + '<button class="btn ghost small" id="out">나가기</button>';
+    $('#out').onclick = logout;
+    $('#tabs').hidden = false;
+    all('nav#tabs button[data-t=card]').forEach(function (x) { x.hidden = !b.cardOpen; });
+    go(S.tab === 'card' && !b.cardOpen ? 'home' : S.tab);
+  }).catch(function (e) { sessionStorage.removeItem('manito_cred'); renderLogin(errMsg(e)); });
+}
+
+function go(tab) {
+  S.tab = tab; setBar('');
+  all('nav#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === tab); });
+  window.scrollTo(0, 0);
+  ({ home: renderHome, write: renderWrite, result: renderResult, rank: renderRank, card: renderCard })[tab]();
+}
+
+/* ---------- 홈 ---------- */
+function giftSvg(size) {
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 48 48" fill="none"><rect x="7" y="19" width="34" height="23" rx="3" fill="#3B5BDB"/>' +
+    '<rect x="4" y="13" width="40" height="8" rx="2" fill="#5C7CFA"/><rect x="21" y="13" width="6" height="29" fill="#F08C00"/>' +
+    '<path d="M24 13c-3-6-11-7-11-2 0 3 6 3 11 2zM24 13c3-6 11-7 11-2 0 3-6 3-11 2z" fill="#F08C00"/></svg>';
+}
+
+function stageIdx(st) { return st === '관찰중' ? 0 : st === '작성중' ? 1 : st === '결과공개' ? 2 : -1; }
+
+function renderHome() {
+  var b = S.boot, r = b.round, h = '';
+  if (!r) {
+    h = '<div class="card center">' + giftSvg(48) + '<h2>아직 시작된 마니또가 없어요</h2><div class="muted">선생님이 회차를 시작하면 여기에서 마니또를 확인할 수 있어요.</div></div>';
+  } else {
+    var si = stageIdx(r.status);
+    h += '<div class="card"><div class="row"><h2 style="margin:0">' + r.no + '회차 마니또</h2><span class="badge b-' + esc(r.status) + '">' + esc(r.status) + '</span></div>' +
+      '<div class="steps"><div class="' + (si === 0 ? 'on' : '') + '">관찰<br>' + esc(r.start) + '~</div>' +
+      '<div class="' + (si === 1 ? 'on' : '') + '">기록<br>' + esc(r.writeStart) + '~' + esc(r.end) + '</div>' +
+      '<div class="' + (si === 2 ? 'on' : '') + '">결과 공개</div></div>' +
+      '<div class="rule"><b>이번 배정 규칙</b> ' + esc(r.rules || '무작위') +
+      (r.rules && r.rules !== '무작위' ? '<div class="muted">모든 친구가 똑같이 ' + b.k + '명에게 관찰받도록, 규칙을 다 지킬 수 없으면 일부는 예외로 배정돼요.</div>' : '') + '</div>' +
+      (r.mission ? '<div class="rule mission"><b>이번 미션</b> ' + esc(r.mission) + '</div>' : '') + '</div>';
+
+    h += '<div class="card">';
+    if (!b.revealed) {
+      h += (r.status === '결과공개' || r.status === '중단') ? '<div class="muted center">이번 회차는 끝났어요.</div>' :
+        '<button class="gift" id="reveal">' + giftSvg(64) + '내 마니또 확인하기</button>' +
+        '<div class="muted center" style="margin-top:8px">확인한 순간부터 몰래 관찰 시작!</div>';
+    } else {
+      h += '<h2>나의 마니또</h2><div class="manitos">' + b.manitos.map(function (m) {
+        return '<div class="mcard"><div class="in"><div class="muted" style="color:#DDE3FF">' + m.num + '번</div><div class="nm">' + esc(m.name) + '</div></div></div>';
+      }).join('') + '</div><div class="muted" style="margin-top:10px">들키지 않게 지켜보고, 기록 기간에 성격을 골라 주세요. 나 자신에 대한 기록도 함께 써요.</div>';
+      var targets = [{ num: b.me.num, name: '나' }].concat(b.manitos);
+      h += '<div class="prog">' + targets.map(function (t) {
+        var done = !!b.saved[t.num];
+        return '<span class="' + (done ? 'done' : '') + '">' + esc(t.name) + (done ? ' 저장됨' : ' 미작성') + '</span>';
+      }).join('') + '</div>';
+      if (r.status === '작성중') h += '<button class="btn primary block" style="margin-top:14px" onclick="go(\'write\')">관찰 기록 쓰러 가기</button>';
+    }
+    h += '</div>';
+
+    if (inPlay(r)) {
+      h += guessCardHtml();
+      if (b.revealed) h += noteCardHtml();
+    }
+    if (b.inbox && b.inbox.length) {
+      h += '<div class="card"><h2>받은 칭찬 쪽지 ' + b.inbox.length + '통</h2>' +
+        b.inbox.map(function (n) { return '<div class="quote">' + esc(n.text) + '</div>'; }).join('') + '</div>';
+    }
+  }
+  if (b.mbtiInput) {
+    h += '<div class="card"><h2>내 정보</h2><div class="muted">MBTI는 \'MBTI 규칙\' 회차의 마니또 배정에만 쓰여요. 모르면 비워 두세요.</div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><select id="mbti"><option value="">모름 / 입력 안 함</option>' +
+      ['ISTJ','ISFJ','INFJ','INTJ','ISTP','ISFP','INFP','INTP','ESTP','ESFP','ENFP','ENTP','ESTJ','ESFJ','ENFJ','ENTJ'].map(function (m) {
+        return '<option' + (b.me.mbti === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') +
+      '</select><button class="btn ghost" id="mbtiSave" style="white-space:nowrap">저장</button></div></div>';
+  }
+  $('#app').innerHTML = h;
+  if ($('#reveal')) $('#reveal').onclick = function () {
+    this.disabled = true;
+    call('apiReveal', S.cred.num, S.cred.pin).then(function (ms) { b.revealed = true; b.manitos = ms; renderHome(); })
+      .catch(function (e) { toast(errMsg(e)); $('#reveal').disabled = false; });
+  };
+  if ($('#mbtiSave')) $('#mbtiSave').onclick = function () {
+    call('apiSetMbti', S.cred.num, S.cred.pin, $('#mbti').value).then(function (v) { b.me.mbti = v; toast('저장했어요'); })
+      .catch(function (e) { toast(errMsg(e)); });
+  };
+  bindGuess(); bindNotes();
+}
+
+/* 마니또 맞히기 */
+function guessCardHtml() {
+  var b = S.boot, sel = S.guessSel || [];
+  var saved = b.guess.length === b.k && sel.length === b.k && sel.every(function (x) { return b.guess.indexOf(x) >= 0; });
+  var bonusTxt = (b.bonusGuess ? '맞힌 1명마다 +' + b.bonusGuess + '점' : '') + (b.bonusGuess && b.bonusHide ? ', ' : '') +
+    (b.bonusHide ? '내 마니또가 나를 못 맞히면 1명마다 +' + b.bonusHide + '점' : '');
+  return '<div class="card"><div class="row"><h2 style="margin:0">나를 관찰하는 마니또는 누구?</h2>' +
+    (b.guess.length ? '<span class="badge b-결과공개">추측 완료</span>' : '') + '</div>' +
+    '<div class="muted" style="margin-top:4px">요즘 나를 유난히 챙기거나 지켜보는 친구 ' + b.k + '명을 골라 보세요. 결과 공개 날까지 언제든 바꿀 수 있어요.' +
+    (bonusTxt ? '<br>보너스: ' + bonusTxt : '') + '</div>' +
+    '<div class="pick" id="guessPick">' + b.classList.map(function (c) {
+      return '<button data-n="' + c.num + '" class="' + (sel.indexOf(c.num) >= 0 ? 'on' : '') + '"><small>' + c.num + '번</small>' + esc(c.name) + '</button>';
+    }).join('') + '</div>' +
+    '<button class="btn primary block" id="guessSave" style="margin-top:12px"' + (sel.length === b.k && !saved ? '' : ' disabled') + '>' +
+    (saved ? '추측 저장됨' : sel.length + '/' + b.k + '명 선택 · 추측 저장') + '</button></div>';
+}
+
+function bindGuess() {
+  var b = S.boot;
+  if (!$('#guessPick')) return;
+  all('#guessPick button').forEach(function (btn) {
+    btn.onclick = function () {
+      var n = Number(btn.dataset.n), sel = S.guessSel, i = sel.indexOf(n);
+      if (i >= 0) sel.splice(i, 1);
+      else { if (sel.length >= b.k) sel.shift(); sel.push(n); }
+      var y = window.scrollY; renderHome(); window.scrollTo(0, y);
+    };
+  });
+  $('#guessSave').onclick = function () {
+    this.disabled = true; this.textContent = '저장 중';
+    call('apiGuess', S.cred.num, S.cred.pin, S.guessSel).then(function (nums) {
+      b.guess = nums; toast('추측을 저장했어요'); var y = window.scrollY; renderHome(); window.scrollTo(0, y);
+    }).catch(function (e) { toast(errMsg(e)); renderHome(); });
+  };
+}
+
+/* 칭찬 쪽지 우체통 */
+function noteCardHtml() {
+  var b = S.boot;
+  var h = '<div class="card"><h2>칭찬 쪽지 우체통</h2><div class="muted">마니또에게 이름을 숨긴 칭찬 쪽지를 보내요. ' +
+    (b.noteNow ? '쪽지는 바로 배달돼요.' : '쪽지는 결과 공개 날 한꺼번에 배달돼요.') + ' 마니또 1명에게 회차마다 ' + b.noteMax + '통까지 보낼 수 있어요.</div>';
+  b.manitos.forEach(function (m) {
+    var sent = b.notesSent.filter(function (n) { return n.to === m.num; });
+    var left = b.noteMax - sent.length;
+    h += '<div class="note-box"><div class="row"><b>' + esc(m.name) + '에게</b><span class="muted">' + sent.length + '/' + b.noteMax + '통</span></div>';
+    if (left > 0) {
+      h += '<textarea rows="2" maxlength="150" data-to="' + m.num + '" placeholder="예: 모둠 활동 때 자료를 정리해 줘서 고마웠어" style="margin-top:8px"></textarea>' +
+        '<div class="row" style="margin-top:6px"><span class="muted cnt" data-to="' + m.num + '">0/150</span>' +
+        '<button class="btn ghost small" data-send="' + m.num + '">보내기</button></div>';
+    }
+    if (sent.length) h += '<ul class="note-list">' + sent.map(function (n) { return '<li>' + esc(n.text) + '</li>'; }).join('') + '</ul>';
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+
+function bindNotes() {
+  var b = S.boot;
+  all('textarea[data-to]').forEach(function (ta) {
+    ta.oninput = function () { $('.cnt[data-to="' + ta.dataset.to + '"]').textContent = ta.value.length + '/150'; };
+  });
+  all('button[data-send]').forEach(function (btn) {
+    btn.onclick = function () {
+      var to = btn.dataset.send, ta = $('textarea[data-to="' + to + '"]'), text = ta.value.trim();
+      if (text.length < 5) { toast('5자 이상 써 주세요'); return; }
+      btn.disabled = true;
+      call('apiSendNote', S.cred.num, S.cred.pin, Number(to), text).then(function (list) {
+        b.notesSent = list; toast('쪽지를 우체통에 넣었어요'); var y = window.scrollY; renderHome(); window.scrollTo(0, y);
+      }).catch(function (e) { toast(errMsg(e)); btn.disabled = false; });
+    };
+  });
+}
+
+/* ---------- 관찰 기록 ---------- */
+function renderWrite() {
+  var b = S.boot, r = b.round;
+  if (!r) { $('#app').innerHTML = '<div class="card center muted">진행 중인 회차가 없어요.</div>'; return; }
+  if (!b.revealed) { $('#app').innerHTML = '<div class="card center"><h2>먼저 마니또를 확인하세요</h2><button class="btn primary" onclick="go(\'home\')">홈으로</button></div>'; return; }
+  if (r.status === '관찰중') {
+    $('#app').innerHTML = '<div class="card center"><h2>지금은 관찰 기간이에요</h2><div class="muted">' + esc(r.writeStart) + '부터 기록할 수 있어요. 마니또를 몰래 지켜보세요.</div></div>'; return;
+  }
+  var locked = r.status !== '작성중';
+  var targets = [{ num: b.me.num, name: '나' }].concat(b.manitos);
+  var t = S.target;
+  if (!targets.some(function (x) { return String(x.num) === t; })) t = S.target = String(b.me.num);
+  var isSelf = t === String(b.me.num);
+  var tName = isSelf ? '나' : targets.filter(function (x) { return String(x.num) === t; })[0].name;
+  var picks = S.picks[t] || (S.picks[t] = []);
+  var pos = S.pos[t] || (S.pos[t] = []);
+  if (!locked && !b.saved[t] && !S.openAt[t]) S.openAt[t] = Date.now();
+
+  // 영역 순서와 영역 안 키워드 순서를 학생·대상마다 섞음
+  var cats = [];
+  b.keywords.forEach(function (k) { if (cats.indexOf(k.cat) < 0) cats.push(k.cat); });
+  var rand = rng(Number(b.me.num) * 100003 + r.no * 1009 + Number(t) * 31 + 7);
+  if (b.shuffle) cats = shuffled(cats, rand);
+  var order = [];
+  var h = '<div class="seg">' + targets.map(function (x) {
+    var k = String(x.num), done = !!b.saved[k];
+    return '<button data-t="' + k + '" class="' + (k === t ? 'on' : '') + '">' + esc(x.name) + (done ? ' <span class="ck">&#10003;</span>' : '') + '</button>';
+  }).join('') + '</div>';
+  h += '<div class="card"><h2>' + (isSelf ? '나는 어떤 사람일까?' : esc(tName) + '(은)는 어떤 사람일까?') + '</h2>' +
+    '<div class="muted">' + b.minPick + '~' + b.maxPick + '개를 골라 주세요. ' +
+    (isSelf ? '친구들이 보는 나를 떠올리지 말고, 내가 아는 나를 그대로 골라요.' : '이번에 실제로 본 모습만 골라요.') +
+    (b.shuffle ? ' 키워드 순서는 사람마다 달라요.' : '') +
+    (locked ? '<br><b>기록 기간이 끝났어요. 저장한 내용만 볼 수 있어요.</b>' : '') + '</div>';
+  cats.forEach(function (c) {
+    var ks = b.keywords.filter(function (k) { return k.cat === c; });
+    if (b.shuffle) ks = shuffled(ks, rand);
+    h += '<h3>' + esc(c) + '</h3><div class="chips">' + ks.map(function (k) {
+      order.push(k.id);
+      return '<button class="chip' + (picks.indexOf(k.id) >= 0 ? ' on' : '') + '" data-id="' + k.id + '"' + (locked ? ' disabled' : '') + '>' + esc(k.name) + '</button>';
+    }).join('') + '</div>';
+  });
+  h += '<h3>' + (isSelf ? '나를 잘 보여 주는 순간 (선택)' : '이런 모습을 본 순간 (선택)') + '</h3>' +
+    '<textarea id="note" rows="2" maxlength="200" placeholder="' + (isSelf ? '예: 체육대회 때 응원 도구를 혼자 끝까지 만들었다' : '예: 수학 시간에 모르는 친구에게 풀이를 차근차근 설명해 줬다') + '"' + (locked ? ' disabled' : '') + '>' +
+    esc(S.notes[t] || '') + '</textarea><div class="muted">이 칸은 선생님만 볼 수 있어요.</div></div>';
+  $('#app').innerHTML = h;
+
+  all('.seg button').forEach(function (btn) { btn.onclick = function () { S.target = btn.dataset.t; renderWrite(); window.scrollTo(0, 0); }; });
+  all('.chip[data-id]').forEach(function (c) {
+    c.onclick = function () {
+      var id = Number(c.dataset.id), i = picks.indexOf(id);
+      if (i >= 0) { picks.splice(i, 1); if (pos.length > i) pos.splice(i, 1); }
+      else {
+        if (picks.length >= b.maxPick) { toast('최대 ' + b.maxPick + '개까지 고를 수 있어요'); return; }
+        if (pos.length === picks.length) pos.push(order.indexOf(id));
+        picks.push(id);
+      }
+      c.classList.toggle('on', i < 0);
+      S.dirty[t] = true; S.last[t] = id; updateBar();
+    };
+  });
+  $('#note').oninput = function () { S.notes[t] = this.value; S.dirty[t] = true; updateBar(); };
+  updateBar();
+
+  function updateBar() {
+    if (locked) { setBar(''); return; }
+    var n = picks.length, k = S.kw[S.last[t]];
+    var ok = n >= b.minPick && n <= b.maxPick;
+    setBar('<div class="bar"><div class="wrap"><div class="cnt">' + n + '<span class="muted">/' + b.maxPick + '</span></div>' +
+      '<div class="desc">' + (k ? '<b>' + esc(k.name) + '</b> ' + esc(k.desc) : (n < b.minPick ? b.minPick + '개 이상 골라 주세요' : '')) + '</div>' +
+      '<button class="btn primary" id="save"' + (ok && (S.dirty[t] || !b.saved[t]) ? '' : ' disabled') + '>' + (b.saved[t] && !S.dirty[t] ? '저장됨' : '저장') + '</button></div></div>');
+    $('#save').onclick = function () {
+      this.disabled = true; this.textContent = '저장 중';
+      var meta = { sec: S.openAt[t] ? Math.round((Date.now() - S.openAt[t]) / 1000) : 0, pos: pos.length === picks.length ? pos.slice() : [] };
+      call('apiSave', S.cred.num, S.cred.pin, Number(t), picks, S.notes[t] || '', meta).then(function (res) {
+        b.saved[t] = res; S.dirty[t] = false; toast(tName === '나' ? '나의 기록을 저장했어요' : tName + ' 기록을 저장했어요');
+        var next = targets.filter(function (x) { return !b.saved[String(x.num)]; })[0];
+        if (next) S.target = String(next.num);
+        renderWrite(); window.scrollTo(0, 0);
+      }).catch(function (e) { toast(errMsg(e)); updateBar(); });
+    };
+  }
+}
+
+/* ---------- 결과 ---------- */
+function ringSvg(v) {
+  var p = Math.max(0, Math.min(100, v || 0)), R = 64, C = 2 * Math.PI * R;
+  return '<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="' + R + '" stroke="#E8EDFF" stroke-width="14" fill="none"/>' +
+    '<circle cx="75" cy="75" r="' + R + '" stroke="#3B5BDB" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="' +
+    (C * p / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 75 75)"/></svg>';
+}
+
+function renderResult() {
+  var b = S.boot;
+  if (!b.openRounds.length) { $('#app').innerHTML = '<div class="card center"><h2>아직 공개된 결과가 없어요</h2><div class="muted">선생님이 회차를 마감하면 일치도를 볼 수 있어요.</div></div>'; return; }
+  if (!S.resRound) S.resRound = b.openRounds[b.openRounds.length - 1];
+  var no = S.resRound;
+  if (!S.resCache[no]) {
+    $('#app').innerHTML = '<div class="loading">결과 계산 중...</div>';
+    call('apiResult', S.cred.num, S.cred.pin, no).then(function (r) { S.resCache[no] = r; renderResult(); })
+      .catch(function (e) { $('#app').innerHTML = '<div class="card center muted">' + esc(errMsg(e)) + '</div>'; });
+    return;
+  }
+  var r = S.resCache[no];
+  var sel = '<select id="rsel">' + b.openRounds.slice().reverse().map(function (n) { return '<option value="' + n + '"' + (n === no ? ' selected' : '') + '>' + n + '회차</option>'; }).join('') + '</select>';
+  var h = '<div class="card"><div class="row"><h2 style="margin:0">나의 지피지기</h2><div style="width:120px">' + sel + '</div></div>' +
+    '<div class="ring">' + ringSvg(r.index) + '<div class="c"><b>' + n1(r.index) + '</b><span class="muted">지피지기 지수</span></div></div>';
+  if (r.index !== null && r.bonus) h += '<div class="formula">최종 점수 <b>' + n1(r.final) + '</b> = 지피지기 ' + n1(r.index) + ' + 마니또 보너스 ' + n1(r.bonus) + '</div>';
+  h += '<div class="center" style="margin-bottom:12px">' + (r.rank ? '<b>' + r.rankedCount + '명 중 ' + r.rank + '위</b>' : '<span class="muted">기록 ' + (b.k + 1) + '편(나, 마니또 ' + b.k + '명)을 모두 내야 순위에 올라요</span>') + '</div>' +
+    '<div class="scores"><div class="score"><div class="v">' + pct(r.jigi) + '</div><div class="l">知己 나를 아는 힘<br>친구가 본 나 vs 내가 본 나</div></div>' +
+    '<div class="score"><div class="v">' + pct(r.jipi) + '</div><div class="l">知彼 친구를 보는 눈<br>내가 본 마니또 vs 마니또가 본 자신</div></div></div>' +
+    '<div class="muted" style="margin-top:10px">같은 키워드는 1점, 같은 영역의 다른 키워드는 0.5점으로 계산해요. 아무렇게나 고르면 보통 25% 안팎이 나와요.</div></div>';
+
+  // 마니또 맞히기 결과
+  var anyGuess = r.guess.made || r.given.some(function (g) { return g.guessed; });
+  if (anyGuess) {
+    h += '<div class="card"><h2>명탐정과 비밀요원</h2><div class="tiles">' +
+      '<div class="tile"><b>' + (r.guess.made ? r.guess.correct + '/' + r.received.length : '-') + '</b><span>나를 관찰한 마니또 맞힘</span></div>' +
+      '<div class="tile"><b>' + r.given.filter(function (g) { return g.guessed && !g.caughtMe; }).length + '/' + r.given.length + '</b><span>내 마니또에게 안 들킴</span></div></div>';
+    if (r.guess.list.length) {
+      h += '<h3>내 추측</h3>' + r.guess.list.map(function (g) {
+        return '<div>' + esc(g.name) + ' <span class="' + (g.correct ? 'ok' : 'no') + '">' + (g.correct ? '정답' : '아님') + '</span></div>';
+      }).join('');
+    } else if (!r.guess.made) h += '<div class="muted" style="margin-top:8px">이번 회차엔 추측을 하지 않았어요.</div>';
+    h += '<h3>내 마니또들은 나를 알아챘을까?</h3>' + r.given.map(function (g) {
+      return '<div>' + esc(g.name) + ' <span class="' + (g.caughtMe ? 'no' : g.guessed ? 'ok' : 'muted') + '">' +
+        (g.caughtMe ? '들켰어요' : g.guessed ? '안 들켰어요' : '추측하지 않음') + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  if (r.notes.length) {
+    h += '<div class="card"><h2>받은 칭찬 쪽지 ' + r.notes.length + '통</h2>' + r.notes.map(function (n) {
+      return '<div class="quote">' + esc(n.text) + (n.from ? '<div class="from">from. ' + esc(n.from) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+
+  h += '<div class="card"><h2>친구들이 본 나</h2><div class="legend"><span><i style="background:#2B8A3E"></i>내가 고른 것과 같음</span>' +
+    '<span><i style="border:2px solid #F08C00"></i>같은 영역</span><span><i style="border:1px solid #ccc"></i>내가 몰랐던 나</span></div>';
+  r.received.forEach(function (x) {
+    h += '<div class="who">' + esc(x.who) + (x.score !== null ? ' <span class="muted">일치도 ' + pct(x.score) + '</span>' : '') + '</div>';
+    h += x.keywords.length ? '<div class="chips">' + x.keywords.map(function (k) { return '<span class="chip static ' + k.match + '">' + esc(k.name) + '</span>'; }).join('') + '</div>'
+      : '<div class="muted">이 친구는 기록을 내지 않았어요.</div>';
+  });
+  h += '<h3>내가 본 나</h3>' + (r.self.length ? '<div class="chips">' + r.self.map(function (k) { return '<span class="chip static ' + (k.hit ? 'hit' : '') + '">' + esc(k.name) + '</span>'; }).join('') + '</div>'
+    : '<div class="muted">자기 기록을 내지 않았어요.</div>') + '</div>';
+
+  h += '<div class="card"><h2>나의 관찰력</h2>' + r.given.map(function (g) {
+    return '<div class="who">' + esc(g.name) + ' <span class="muted">' + (g.score !== null ? '일치도 ' + pct(g.score) : !g.wrote ? '내가 기록을 안 냈어요' : '친구가 자기 기록을 안 냈어요') + '</span></div>' +
+      (g.hits.length ? '<div class="chips">' + g.hits.map(function (n) { return '<span class="chip static exact">' + esc(n) + '</span>'; }).join('') + '</div>' : '<div class="muted">정확히 맞힌 키워드는 없어요.</div>');
+  }).join('') + '</div>';
+
+  if (r.history.length > 1) {
+    h += '<div class="card"><h2>회차별 기록</h2>' + r.history.map(function (x) {
+      return '<div class="hist"><span style="width:44px">' + x.round + '회</span><div class="track"><div class="fill" style="width:' + Math.min(100, x.index || 0) + '%"></div></div><b style="width:52px;text-align:right">' + n1(x.index) + '</b></div>';
+    }).join('') + '</div>';
+  }
+  $('#app').innerHTML = h;
+  $('#rsel').onchange = function () { S.resRound = Number(this.value); renderResult(); };
+}
+
+/* ---------- 랭킹 ---------- */
+function renderRank() {
+  var b = S.boot;
+  if (!b.openRounds.length) { $('#app').innerHTML = '<div class="card center"><h2>아직 랭킹이 없어요</h2><div class="muted">첫 회차 결과가 공개되면 지피지기 랭킹이 열려요.</div></div>'; return; }
+  if (!S.rankRound) S.rankRound = b.openRounds[b.openRounds.length - 1];
+  $('#app').innerHTML = '<div class="loading">랭킹 불러오는 중...</div>';
+  call('apiRanking', S.cred.num, S.cred.pin, S.rankMode, S.rankRound).then(function (d) {
+    var h = '<div class="card"><div class="toggle">' + [['round', '회차'], ['total', '누적'], ['detective', '탐정·요원']].map(function (m) {
+      return '<button data-m="' + m[0] + '" class="' + (S.rankMode === m[0] ? 'on' : '') + '">' + m[1] + '</button>';
+    }).join('') + '</div>';
+    if (S.rankMode === 'detective') {
+      var sec = function (title, desc, list, key, unit) {
+        return '<h3>' + title + (d.topN ? ' TOP ' + d.topN : '') + '</h3><div class="muted">' + desc + '</div>' +
+          (list.length ? list.map(function (x) {
+            return '<div class="rk' + (x.me ? ' me' : '') + '"><div class="no m' + x.rank + '">' + x.rank + '</div><div class="nm">' + esc(x.name) + '</div><div class="pt">' + x[key] + unit + '</div></div>';
+          }).join('') : '<div class="muted" style="padding:10px 0">아직 없어요.</div>');
+      };
+      h += sec('명탐정', '나를 관찰한 마니또를 가장 많이 맞힌 친구 (누적)', d.detectives, 'caught', '명') +
+        sec('비밀요원', '마니또에게 가장 많이 들키지 않은 친구 (누적)', d.agents, 'hidden', '번') + '</div>';
+    } else {
+      if (S.rankMode === 'round') {
+        h += '<select id="ksel" style="margin-bottom:10px">' + d.rounds.slice().reverse().map(function (n) { return '<option value="' + n + '"' + (n === d.round ? ' selected' : '') + '>' + n + '회차</option>'; }).join('') + '</select>';
+      }
+      h += d.mine ? '<div class="rk me"><div class="no">' + d.mine.rank + '위</div><div class="nm">나의 순위<div class="sub">' + d.total + '명 중</div></div><div class="pt">' + n1(d.mine.final) + '</div></div>'
+        : '<div class="muted" style="margin-bottom:8px">이번 랭킹에는 내 기록이 없어요. 기록을 모두 내면 순위에 올라요.</div>';
+      h += '<h3>' + (S.rankMode === 'total' ? '누적 지피지기 랭킹 (회차 평균)' : '지피지기 랭킹') + (d.topN ? ' TOP ' + d.topN : '') + '</h3>';
+      h += d.list.length ? d.list.map(function (x) {
+        return '<div class="rk' + (x.me ? ' me' : '') + '"><div class="no m' + x.rank + '">' + x.rank + '</div><div class="nm">' + esc(x.name) +
+          '<div class="sub">知己 ' + pct(x.jigi) + ' · 知彼 ' + pct(x.jipi) + (x.bonus ? ' · 보너스 +' + n1(x.bonus) : '') + (S.rankMode === 'total' ? ' · ' + x.n + '회 참여' : '') + '</div></div>' +
+          '<div class="pt">' + n1(x.final) + '</div></div>';
+      }).join('') : '<div class="muted">순위에 오른 학생이 없어요.</div>';
+      h += '<div class="muted" style="margin-top:12px">점수 = (知己 + 知彼) ÷ 2 + 마니또 맞히기 보너스. 나를 잘 아는 힘과 친구를 잘 보는 눈을 함께 봐요.</div></div>';
+    }
+    $('#app').innerHTML = h;
+    all('.toggle button').forEach(function (btn) { btn.onclick = function () { S.rankMode = btn.dataset.m; renderRank(); }; });
+    if ($('#ksel')) $('#ksel').onchange = function () { S.rankRound = Number(this.value); renderRank(); };
+  }).catch(function (e) { $('#app').innerHTML = '<div class="card center muted">' + esc(errMsg(e)) + '</div>'; });
+}
+
+/* ---------- 나의 성격 카드 ---------- */
+function renderCard() {
+  if (!S.card) {
+    $('#app').innerHTML = '<div class="loading">성격 카드 만드는 중...</div>';
+    call('apiCard', S.cred.num, S.cred.pin).then(function (c) { S.card = c; renderCard(); })
+      .catch(function (e) { $('#app').innerHTML = '<div class="card center muted">' + esc(errMsg(e)) + '</div>'; });
+    return;
+  }
+  var c = S.card;
+  if (!c.rounds && !c.peer.length) {
+    $('#app').innerHTML = '<div class="card center"><h2>아직 카드에 담을 기록이 없어요</h2><div class="muted">결과가 공개된 회차가 쌓이면 친구들이 본 나의 모습이 카드에 모여요.</div></div>';
+    return;
+  }
+  var max = Math.max.apply(null, [1].concat(c.peer.map(function (k) { return k.count; })));
+  var amax = Math.max.apply(null, [1].concat(c.areas.map(function (a) { return a.count; })));
+  var h = '<div class="card"><div class="pcard-head"><div>' + esc(c.className) + ' ' + c.num + '번 · ' + esc(c.period) + '</div><h1>' + esc(c.name) + '의 성격 카드</h1>' +
+    '<div>마니또 ' + c.rounds + '회 참여</div></div>';
+  h += '<h3 style="margin-top:0">친구들이 본 나</h3>' + (c.peer.length ? '<div class="cloud">' + c.peer.map(function (k) {
+    return '<span style="font-size:' + Math.round(14 + 12 * k.count / max) + 'px;opacity:' + (0.55 + 0.45 * k.count / max).toFixed(2) + '">' + esc(k.name) + '<sup>' + k.count + '</sup></span>';
+  }).join('') + '</div>' : '<div class="muted">아직 없어요.</div>');
+  h += '<h3>내가 본 나</h3>' + (c.self.length ? '<div class="chips">' + c.self.map(function (k) {
+    return '<span class="chip static' + (c.common.indexOf(k.name) >= 0 ? ' hit' : '') + '">' + esc(k.name) + '<sup>' + k.count + '</sup></span>';
+  }).join('') + '</div><div class="muted" style="margin-top:6px">초록색은 친구들도 고른 나의 모습이에요.</div>' : '<div class="muted">아직 없어요.</div>');
+  if (c.teacher && c.teacher.length) {
+    h += '<h3>담임 선생님이 본 나</h3><div class="chips">' + c.teacher.map(function (k) { return '<span class="chip static">' + esc(k.name) + '</span>'; }).join('') + '</div>';
+  }
+  h += '<h3>친구들이 본 나의 강점 영역</h3>' + c.areas.slice().sort(function (a, b) { return b.count - a.count; }).map(function (a) {
+    return '<div class="area"><span class="lb">' + esc(a.cat) + '</span><div class="track"><div class="fill" style="width:' + Math.round(a.count / amax * 100) + '%"></div></div><b>' + a.count + '</b></div>';
+  }).join('');
+  h += '<h3>마니또 기록</h3><div class="tiles">' +
+    '<div class="tile"><b>' + n1(c.avgIndex) + '</b><span>평균 지피지기</span></div>' +
+    '<div class="tile"><b>' + (c.best ? n1(c.best.index) : '-') + '</b><span>최고 기록' + (c.best ? ' (' + c.best.round + '회차)' : '') + '</span></div>' +
+    '<div class="tile"><b>' + c.caught + '명</b><span>맞힌 마니또</span></div>' +
+    '<div class="tile"><b>' + c.hidden + '번</b><span>들키지 않은 횟수</span></div></div>';
+  if (c.notes.length) {
+    h += '<h3>내가 받은 칭찬</h3>' + c.notes.map(function (t) { return '<div class="quote">' + esc(t) + '</div>'; }).join('');
+  }
+  h += '</div><button class="btn ghost block noprint" onclick="window.print()">인쇄하기 / PDF로 저장</button>';
+  $('#app').innerHTML = h;
+}
+
+/* ================= 담임 화면 ================= */
+function tBoot() {
+  $('#app').innerHTML = '<div class="loading">불러오는 중...</div>';
+  call('apiTeacherBoot', S.cred.pin).then(function (d) {
+    sessionStorage.setItem('manito_cred', JSON.stringify(S.cred));
+    S.t = d; S.kw = {};
+    d.keywords.forEach(function (k) { S.kw[k.id] = k; });
+    $('#cls').textContent = d.className + ' · 담임';
+    $('#who').innerHTML = '<button class="btn ghost small" id="tRefresh">새로고침</button><button class="btn ghost small" id="out">나가기</button>';
+    $('#out').onclick = logout;
+    $('#tRefresh').onclick = function () { if (S.tStu) tStudent(S.tStu.num); else tBoot(); };
+    $('#tabs').hidden = true; setBar('');
+    tList();
+  }).catch(function (e) { sessionStorage.removeItem('manito_cred'); renderLogin(errMsg(e), true); });
+}
+
+function tList() {
+  var d = S.t, r = d.round, st = d.students;
+  S.tStu = null; window.scrollTo(0, 0);
+  var cnt = function (f) { return st.filter(f).length; };
+  var h = '<div class="card"><div class="row"><h2 style="margin:0">' + (r ? r.no + '회차 현황' : '회차 없음') + '</h2>' +
+    (r ? '<span class="badge b-' + esc(r.status) + '">' + esc(r.status) + '</span>' : '') + '</div>';
+  if (r) {
+    h += '<div class="muted" style="margin:4px 0 10px">규칙: ' + esc(r.rules || '무작위') + ' · 작성 ' + esc(r.writeStart) + '~' + esc(r.end) + '</div>' +
+      '<div class="sum"><div><b>' + cnt(function (s) { return s.revealed; }) + '/' + st.length + '</b>마니또 확인</div>' +
+      '<div><b>' + cnt(function (s) { return s.selfDone; }) + '/' + st.length + '</b>자기 기록</div>' +
+      '<div><b>' + st.reduce(function (a, s) { return a + s.peerDone; }, 0) + '/' + st.reduce(function (a, s) { return a + s.peerTotal; }, 0) + '</b>마니또 기록</div>' +
+      '<div><b>' + cnt(function (s) { return s.guessed; }) + '</b>추측 완료</div>' +
+      '<div><b>' + st.reduce(function (a, s) { return a + s.notesSent; }, 0) + '</b>칭찬 쪽지</div>' +
+      '<div><b>' + st.reduce(function (a, s) { return a + s.flags; }, 0) + '</b>확인 필요</div></div>';
+  }
+  h += '<div class="muted" style="margin-top:10px">학생을 누르면 누적 기록과 담임 관찰 체크 화면이 열려요. 회차 시작·마감은 시트의 [마니또 관리] 메뉴에서 해요.</div></div>';
+  h += '<div class="card" style="padding:8px 12px">' + st.map(function (s) {
+    return '<div class="stu" data-n="' + s.num + '"><div class="n">' + s.num + '</div><div class="nm">' + esc(s.name) + '</div><div class="st">' +
+      (r ? '<span class="pill ' + (s.revealed ? 'ok' : '') + '">확인</span>' +
+        '<span class="pill ' + (s.selfDone ? 'ok' : '') + '">자기</span>' +
+        '<span class="pill ' + (s.peerTotal && s.peerDone === s.peerTotal ? 'ok' : '') + '">마니또 ' + s.peerDone + '/' + s.peerTotal + '</span>' +
+        '<span class="pill ' + (s.guessed ? 'ok' : '') + '">추측</span>' +
+        (s.notesSent ? '<span class="pill pri">쪽지 ' + s.notesSent + '</span>' : '') : '') +
+      (s.flags ? '<span class="pill bad">확인 필요 ' + s.flags + '</span>' : '') +
+      '<span class="pill ' + (s.obsCount ? 'pri' : '') + '">담임 관찰 ' + s.obsCount + '</span></div></div>';
+  }).join('') + '</div>';
+  $('#app').innerHTML = h;
+  all('.stu').forEach(function (el) { el.onclick = function () { tStudent(Number(el.dataset.n)); }; });
+}
+
+function tStudent(num) {
+  $('#app').innerHTML = '<div class="loading">불러오는 중...</div>';
+  call('apiTeacherStudent', S.cred.pin, num).then(function (d) { S.tStu = d; S.tObs = []; tDetail(); })
+    .catch(function (e) { toast(errMsg(e)); tList(); });
+}
+
+function tDetail() {
+  var d = S.tStu, kw = S.t.keywords;
+  var chips = function (list) {
+    return list.length ? '<div class="chips">' + list.map(function (k) { return '<span class="chip static sm">' + esc(k.name) + '<sup>' + k.count + '</sup></span>'; }).join('') + '</div>'
+      : '<div class="muted">기록 없음</div>';
+  };
+  var simPill = function (label, v) { return '<span class="pill ' + (v === null ? '' : v >= 50 ? 'ok' : v >= 30 ? 'pri' : 'bad') + '">' + label + ' ' + pct(v) + '</span>'; };
+  var amax = Math.max.apply(null, [1].concat(d.areas.map(function (a) { return a.count; })));
+  var h = '<button class="btn ghost small" id="tBack" style="margin-bottom:10px">&larr; 전체 현황</button>';
+  h += '<div class="card"><div class="row"><h2 style="margin:0">' + d.num + '번 ' + esc(d.name) + '</h2><span class="muted">공개 회차 ' + d.rounds + '회 참여</span></div>' +
+    '<div class="tiles" style="margin-top:10px"><div class="tile"><b>' + n1(d.avgIndex) + '</b><span>평균 지피지기</span></div>' +
+    '<div class="tile"><b>' + pct(d.avgJigi) + ' / ' + pct(d.avgJipi) + '</b><span>知己 / 知彼</span></div>' +
+    '<div class="tile"><b>' + d.caught + '</b><span>맞힌 마니또</span></div><div class="tile"><b>' + d.hidden + '</b><span>안 들킨 횟수</span></div></div></div>';
+
+  h += '<div class="card three"><h2>세 방향으로 본 성격</h2><div class="sims">' + simPill('본인↔친구', d.sims.selfPeer) +
+    simPill('담임↔친구', d.sims.teacherPeer) + simPill('담임↔본인', d.sims.teacherSelf) + '</div>' +
+    '<div class="muted" style="margin-top:6px">각자 많이 고른 키워드 10개끼리 비교한 일치도예요. 담임↔친구가 낮으면 교실 밖 모습을 친구들이 더 많이 봤을 수 있어요.</div>' +
+    '<h3>본인이 본 나</h3>' + chips(d.self) + '<h3>친구들이 본 모습</h3>' + chips(d.peer) + '<h3>담임이 본 모습</h3>' + chips(d.teacher) +
+    '<h3>친구들이 본 강점 영역</h3>' + d.areas.slice().sort(function (a, b) { return b.count - a.count; }).slice(0, 5).map(function (a) {
+      return '<div class="area"><span class="lb">' + esc(a.cat) + '</span><div class="track"><div class="fill" style="width:' + Math.round(a.count / amax * 100) + '%"></div></div><b>' + a.count + '</b></div>';
+    }).join('') + '</div>';
+
+  // 담임 관찰 체크
+  var cats = [];
+  kw.forEach(function (k) { if (cats.indexOf(k.cat) < 0) cats.push(k.cat); });
+  h += '<div class="card"><h2>담임 관찰 체크</h2><div class="muted">학생들과 같은 키워드로 오늘 본 모습을 골라요 (최대 10개). 메모는 누적리포트와 AI 행특 초안의 가장 중요한 근거가 돼요.</div>' +
+    cats.map(function (c) {
+      return '<h3>' + esc(c) + '</h3><div class="chips">' + kw.filter(function (k) { return k.cat === c; }).map(function (k) {
+        return '<button class="chip sm' + (S.tObs.indexOf(k.id) >= 0 ? ' on' : '') + '" data-ob="' + k.id + '">' + esc(k.name) + '</button>';
+      }).join('') + '</div>';
+    }).join('') +
+    '<h3>관찰 메모</h3><textarea id="obMemo" rows="3" maxlength="500" placeholder="예: 학급 회의에서 소수 의견을 정리해 다시 안건으로 올림"></textarea>' +
+    '<button class="btn primary block" id="obSave" style="margin-top:10px">관찰 기록 저장</button></div>';
+
+  if (d.obs.length) {
+    h += '<div class="card"><h2>담임 관찰 기록 ' + d.obs.length + '건</h2>' + d.obs.map(function (o) {
+      return '<div class="item"><div class="meta">' + esc(o.date) + '</div>' + (o.keywords.length ? '<div>' + esc(o.keywords.join(', ')) + '</div>' : '') +
+        (o.memo ? '<div class="muted">' + esc(o.memo) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  h += '<div class="card"><h2>관찰 일화 ' + d.episodes.length + '건</h2>' + (d.episodes.length ? d.episodes.map(function (e) {
+    return '<div class="item"><div class="meta">' + e.round + '회 · ' + esc(e.who) + '</div>' + esc(e.text) + '</div>';
+  }).join('') : '<div class="muted">공개된 회차의 일화가 없어요.</div>') + '</div>';
+
+  h += '<div class="card"><h2>받은 칭찬 쪽지 ' + d.notes.length + '통</h2><div class="muted">숨기기를 누르면 학생 화면과 리포트에서 빠져요.</div>' + d.notes.map(function (n) {
+    return '<div class="item' + (n.visible ? '' : ' off') + '"><div class="row"><div><div class="meta">' + n.round + '회 · ' + esc(n.from) + '</div>' + esc(n.text) + '</div>' +
+      '<button class="btn small ' + (n.visible ? 'warn' : 'ghost') + '" data-note="' + n.row + '" data-v="' + (n.visible ? 0 : 1) + '">' + (n.visible ? '숨기기' : '다시 공개') + '</button></div></div>';
+  }).join('') + '</div>';
+
+  if (d.flagged.length) {
+    h += '<div class="card"><h2>확인 필요 제출 ' + d.flagged.length + '건</h2><div class="muted">이 학생이 쓴 기록 중 성의가 의심되는 것이에요. 점수 제외를 누르면 모든 점수를 다시 계산해요.</div>' +
+      d.flagged.map(function (f) {
+        return '<div class="item' + (f.excluded ? ' off' : '') + '"><div class="row"><div><div class="meta">' + f.round + '회 · ' + esc(f.target) + ' 기록 · ' + f.sec + '초</div>' + esc(f.flags) + '</div>' +
+          '<button class="btn small ' + (f.excluded ? 'ghost' : 'warn') + '" data-ex="' + f.row + '" data-v="' + (f.excluded ? 0 : 1) + '">' + (f.excluded ? '제외 취소' : '점수 제외') + '</button></div></div>';
+      }).join('') + '</div>';
+  }
+  if (d.results.length) {
+    h += '<div class="card"><h2>회차별 점수</h2>' + d.results.map(function (x) {
+      return '<div class="hist"><span style="width:44px">' + x.round + '회</span><div class="track"><div class="fill" style="width:' + Math.min(100, x.index || 0) + '%"></div></div>' +
+        '<b style="width:96px;text-align:right">' + n1(x.final) + (x.rank ? ' · ' + x.rank + '위' : '') + '</b></div>';
+    }).join('') + '</div>';
+  }
+  $('#app').innerHTML = h;
+  $('#tBack').onclick = function () { tBoot(); };
+  all('[data-ob]').forEach(function (c) {
+    c.onclick = function () {
+      var id = Number(c.dataset.ob), i = S.tObs.indexOf(id);
+      if (i >= 0) S.tObs.splice(i, 1);
+      else { if (S.tObs.length >= 10) { toast('최대 10개까지 고를 수 있어요'); return; } S.tObs.push(id); }
+      c.classList.toggle('on', i < 0);
+    };
+  });
+  $('#obSave').onclick = function () {
+    var memo = $('#obMemo').value.trim();
+    if (!S.tObs.length && !memo) { toast('키워드를 고르거나 메모를 써 주세요'); return; }
+    this.disabled = true; this.textContent = '저장 중';
+    call('apiTeacherSaveObs', S.cred.pin, d.num, S.tObs, memo).then(function (nd) { S.tStu = nd; S.tObs = []; tDetail(); toast('관찰 기록을 저장했어요'); })
+      .catch(function (e) { toast(errMsg(e)); $('#obSave').disabled = false; $('#obSave').textContent = '관찰 기록 저장'; });
+  };
+  all('[data-note]').forEach(function (btn) {
+    btn.onclick = function () {
+      btn.disabled = true;
+      call('apiTeacherSetNoteVisible', S.cred.pin, Number(btn.dataset.note), btn.dataset.v === '1').then(function () { tStudent(d.num); })
+        .catch(function (e) { toast(errMsg(e)); btn.disabled = false; });
+    };
+  });
+  all('[data-ex]').forEach(function (btn) {
+    btn.onclick = function () {
+      btn.disabled = true; btn.textContent = '다시 계산 중';
+      call('apiTeacherSetExclude', S.cred.pin, Number(btn.dataset.ex), btn.dataset.v === '1').then(function () { toast('점수를 다시 계산했어요'); tStudent(d.num); })
+        .catch(function (e) { toast(errMsg(e)); btn.disabled = false; });
+    };
+  });
+}
+
+/* ---------- 시작 ---------- */
+all('nav#tabs button').forEach(function (b) { b.onclick = function () { go(b.dataset.t); }; });
+(function init() {
+  var c = sessionStorage.getItem('manito_cred');
+  if (c) { S.cred = JSON.parse(c); start(); } else renderLogin();
+})();
+</script>
+</body>
+</html>
